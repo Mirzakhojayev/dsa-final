@@ -2,6 +2,7 @@
 import {Search} from "lucide-react";
 import Link from "next/link";
 import React from "react";
+import UserMenu from "./UserMenu";
 
 const Navbar = () => {
   return (
@@ -66,9 +67,7 @@ const Navbar = () => {
             />
           </div>
 
-          <button className='px-4 py-1 text-black bg-gray-100 border-lg rounded cursor-pointer h-8 w-24 hover:opacity-70'>
-            Log In
-          </button>
+          <UserMenu />
         </div>
       </div>
     </header>

@@ -15,7 +15,7 @@ A platform for learning Data Structures & Algorithms in Uzbek: read articles, fo
 dsa-final/
 ├── client/                  # Next.js frontend
 │   └── src/
-│       ├── app/             # Pages: /, /problemset, /problem/[problemId], /signup, /read, /roadmap, /about
+│       ├── app/             # Pages: /, /problemset, /problem/[problemId], /login, /signup, /read, /roadmap, /about
 │       │   └── components/  # Navbar, Footer, ProblemsTable, Workspace (description + code editor), ...
 │       ├── components/ui/   # shadcn/ui components (button, carousel)
 │       ├── lib/api.ts       # API client
