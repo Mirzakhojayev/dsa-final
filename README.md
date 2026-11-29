@@ -8,6 +8,7 @@ A platform for learning Data Structures & Algorithms in Uzbek: read articles, fo
 | ------ | ----- |
 | Client | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, Monaco Editor, Zustand |
 | Server | Node.js, Express 5, MongoDB with Mongoose |
+| Code execution | [Judge0 CE](https://judge0.com) (via RapidAPI or self-hosted) |
 
 ## Project structure
 
@@ -24,12 +25,14 @@ dsa-final/
 └── server/                  # Express API
     ├── server.js            # Entry point
     └── src/
+        ├── config/          # Judge0 language ids
         ├── controllers/     # Route handlers
         ├── middleware/      # Auth (protect), 404 + error handler
         ├── model/           # Mongoose models (Question, User)
         ├── routes/          # Express routers
         ├── scripts/         # One-off CLI scripts (make-admin)
         ├── seed/            # Seed data + script
+        ├── services/        # Judge0 client, test-case evaluation
         └── utils/           # JWT helpers
 ```
 
@@ -46,7 +49,7 @@ dsa-final/
 cd server
 npm install
 cp .env.example .env     # Windows: copy .env.example .env
-# edit .env and set MONGO_URL
+# edit .env: set MONGO_URL, JWT_SECRET and JUDGE0_API_KEY
 npm run seed             # loads the 10 starter problems
 npm run dev              # http://localhost:4002
 ```
@@ -71,6 +74,11 @@ npm run dev                  # http://localhost:3000
 | `CLIENT_URL` | `http://localhost:3000` | Origin allowed by CORS |
 | `JWT_SECRET` | (required)              | Secret used to sign login tokens; use a long random string |
 | `JWT_EXPIRES_IN` | `7d`                | How long a login token stays valid |
+| `JUDGE0_URL` | `https://judge0-ce.p.rapidapi.com` | Judge0 base URL (RapidAPI or your own instance) |
+| `JUDGE0_API_KEY` | (none)              | RapidAPI key, [free plan here](https://rapidapi.com/judge0-official/api/judge0-ce). Leave empty for a self-hosted Judge0 |
+| `JUDGE0_API_HOST` | host of `JUDGE0_URL` | RapidAPI host header |
+
+Judge0 language ids are set in [`server/src/config/languages.js`](server/src/config/languages.js). If your Judge0 instance rejects one, check `GET <JUDGE0_URL>/languages` and update the id.
 
 **`client/.env.local`**
 
@@ -119,9 +127,29 @@ cd server
 npm run make-admin -- user@example.com
 ```
 
+### Code runner
+
+| Method | Endpoint   | Body                         | Description |
+| ------ | ---------- | ---------------------------- | ----------- |
+| POST   | `/api/run` | `{ slug, language, code }`   | Run code against the problem's **visible** test cases. `language` is `Cpp`, `Python`, `JavaScript` or `Java` |
+
+Response:
+
+```js
+{
+  status: "Accepted",   // or the first failing verdict: "Wrong Answer", "Time Limit Exceeded",
+                        // "Compilation Error", "Runtime Error", "Internal Error"
+  passed: 3, total: 3,
+  compileOutput: null,  // compiler message when status is "Compilation Error"
+  results: [{ input, expectedOutput, stdout, stderr, verdict, time, memory }]
+}
+```
+
+Outputs are compared as JSON when both sides parse (so `[0, 1]` equals `[0,1]`), otherwise as text with trailing whitespace ignored. All test cases are sent to Judge0 in one batch request.
+
 ### Errors
 
-Errors are returned as JSON: `{ "message": "..." }` with status `400` (validation), `401` (not logged in / bad credentials), `403` (not an admin), `404` (not found), `409` (duplicate email, `slug` or `order`) or `500`.
+Errors are returned as JSON: `{ "message": "..." }` with status `400` (validation), `401` (not logged in / bad credentials), `403` (not an admin), `404` (not found), `409` (duplicate email, `slug` or `order`), `429` (Judge0 quota used up), `500`, or `502`/`503`/`504` (code runner unavailable, not configured, or timed out).
 
 ### Problem format
 

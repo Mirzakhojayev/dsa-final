@@ -5,6 +5,7 @@ const cors = require("cors");
 
 const questionRoutes = require("./src/routes/questionRoutes");
 const authRoutes = require("./src/routes/authRoutes");
+const runRoutes = require("./src/routes/runRoutes");
 const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 
 const app = express();
@@ -14,7 +15,7 @@ const MONGO_URL = process.env.MONGO_URL;
 const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:3000";
 
 app.use(cors({ origin: CLIENT_URL }));
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 
 app.get("/", (req, res) => {
   res.send("DSA API is running");
@@ -22,6 +23,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/questions", questionRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/run", runRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

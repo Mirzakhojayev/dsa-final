@@ -1,5 +1,7 @@
 import type { Question, QuestionListItem } from "@/types/question";
 import type { AuthResponse, User } from "@/types/user";
+import type { RunResult } from "@/types/run";
+import type { Language } from "@/store/useLanguageStore";
 
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4002";
@@ -94,3 +96,18 @@ export const login = (input: LoginInput) =>
 
 export const getMe = (token: string) =>
   request<User>("/api/auth/me", { token });
+
+// ---------- Code runner ----------
+
+export type RunInput = {
+  slug: string;
+  language: Language;
+  code: string;
+};
+
+// Runs code against the problem's visible test cases.
+export const runCode = (input: RunInput) =>
+  request<RunResult>("/api/run", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });

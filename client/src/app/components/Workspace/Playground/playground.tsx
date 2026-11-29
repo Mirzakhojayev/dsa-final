@@ -1,10 +1,14 @@
 "use client";
-import {ChevronDown, Code2, RotateCcw} from "lucide-react";
-import React, {useState} from "react";
+import {ChevronDown, Code2, Loader2, Play, RotateCcw} from "lucide-react";
+import React, {useEffect, useRef, useState} from "react";
 import dynamic from "next/dynamic";
+import type {OnMount} from "@monaco-editor/react";
 import LanguageModal from "./languageModal";
+import ResultPanel from "./resultPanel";
 import {useLanguageStore, type Language} from "@/store/useLanguageStore";
+import {runCode} from "@/lib/api";
 import type {Question} from "@/types/question";
+import type {RunResult} from "@/types/run";
 
 const Editor = dynamic(() => import("@monaco-editor/react"), {ssr: false});
 
@@ -72,6 +76,42 @@ const Playground = ({question}: Props) => {
     window.localStorage.removeItem(storageKey(question.slug, language));
   };
 
+  // ---------- Run ----------
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [runCount, setRunCount] = useState(0); // remounts ResultPanel to reset its tab
+
+  const run = async () => {
+    if (running) return;
+    setRunning(true);
+    setRunError(null);
+    try {
+      const res = await runCode({
+        slug: question.slug,
+        language,
+        code: code[language],
+      });
+      setResult(res);
+      setRunCount((c) => c + 1);
+    } catch (err) {
+      setResult(null);
+      setRunError(err instanceof Error ? err.message : "Xatolik yuz berdi");
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  // Ctrl/Cmd + Enter runs the code. The editor command is registered once,
+  // so it calls the latest `run` through a ref.
+  const runRef = useRef(run);
+  useEffect(() => {
+    runRef.current = run;
+  });
+  const onEditorMount: OnMount = (editor, monaco) => {
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
+  };
+
   return (
     <div className='w-full'>
       <div className='bg-[#262626] m-1 rounded-xl flex flex-col h-screen overflow-hidden'>
@@ -91,15 +131,32 @@ const Playground = ({question}: Props) => {
               <LanguageModal onClose={() => setIsLanguageModalOpen(false)} />
             )}
           </div>
-          <button
-            className='text-[#b4b4b4] flex items-center cursor-pointer hover:bg-[#333333]/[0.7] p-1 rounded'
-            onClick={resetCode}
-            title="Kodni tiklash">
-            <RotateCcw size={16} />
-          </button>
+          <div className='flex items-center gap-2'>
+            <button
+              className='text-[#b4b4b4] flex items-center cursor-pointer hover:bg-[#333333]/[0.7] p-1 rounded'
+              onClick={resetCode}
+              title='Kodni tiklash'>
+              <RotateCcw size={16} />
+            </button>
+            <button
+              className='flex items-center gap-1 rounded-md bg-[#3a3a3a] px-3 py-1 text-sm text-white cursor-pointer hover:bg-[#4a4a4a] disabled:opacity-60 disabled:cursor-not-allowed'
+              onClick={run}
+              disabled={running}
+              title='Ishga tushirish (Ctrl + Enter)'>
+              {running ? (
+                <Loader2
+                  size={14}
+                  className='animate-spin'
+                />
+              ) : (
+                <Play size={14} />
+              )}
+              Ishga tushirish
+            </button>
+          </div>
         </div>
         <div className='h-[1px] w-full bg-[#4e4e4e]'></div>
-        <div className='h-full'>
+        <div className='flex-1 min-h-0'>
           <Editor
             // A separate Monaco model per problem + language keeps undo history apart.
             path={`${question.slug}/${language}`}
@@ -114,6 +171,15 @@ const Playground = ({question}: Props) => {
             }}
             value={code[language]}
             onChange={(value) => updateCode(value ?? "")}
+            onMount={onEditorMount}
+          />
+        </div>
+        <div className='h-[40%] min-h-[180px] border-t border-[#4e4e4e]'>
+          <ResultPanel
+            key={runCount}
+            running={running}
+            result={result}
+            error={runError}
           />
         </div>
       </div>
