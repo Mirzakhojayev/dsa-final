@@ -1,4 +1,5 @@
 // Mirrors server/src/model/questionModel/questionModel.js
+import type { Language } from "@/store/useLanguageStore";
 
 export type Difficulty = "Easy" | "Medium" | "Hard";
 
@@ -36,4 +37,6 @@ export type Question = QuestionSummary & {
   examples: Example[];
   constraints: string[];
   testCases: TestCase[];
+  // Empty string or missing = no starter code for that language.
+  starterCode?: Partial<Record<Language, string>>;
 };

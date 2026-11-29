@@ -63,6 +63,14 @@ const questionSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    // Code shown in the editor for each language. It reads the test input from
+    // stdin and prints the result, so users only write the solution function.
+    starterCode: {
+      Cpp: { type: String, default: "" },
+      Python: { type: String, default: "" },
+      JavaScript: { type: String, default: "" },
+      Java: { type: String, default: "" },
+    },
     testCases: {
       type: [testCaseSchema],
       validate: {

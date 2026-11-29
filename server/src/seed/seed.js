@@ -5,6 +5,7 @@ require("dotenv").config();
 const mongoose = require("mongoose");
 const Question = require("../model/questionModel/questionModel");
 const questions = require("./questions");
+const starterCode = require("./starterCode");
 
 const run = async () => {
   if (!process.env.MONGO_URL) {
@@ -13,7 +14,10 @@ const run = async () => {
   await mongoose.connect(process.env.MONGO_URL);
 
   for (const q of questions) {
-    await Question.findOneAndUpdate({ slug: q.slug }, q, {
+    if (!starterCode[q.slug]) console.warn(`  ! no starter code for ${q.slug}`);
+    const doc = { ...q, starterCode: starterCode[q.slug] ?? {} };
+
+    await Question.findOneAndUpdate({ slug: q.slug }, doc, {
       upsert: true,
       new: true,
       runValidators: true,

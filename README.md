@@ -28,10 +28,10 @@ dsa-final/
         ├── config/          # Judge0 language ids
         ├── controllers/     # Route handlers
         ├── middleware/      # Auth (protect), 404 + error handler
-        ├── model/           # Mongoose models (Question, User)
+        ├── model/           # Mongoose models (Question, User, Submission)
         ├── routes/          # Express routers
         ├── scripts/         # One-off CLI scripts (make-admin)
-        ├── seed/            # Seed data + script
+        ├── seed/            # Seed data (problems + starter code) and script
         ├── services/        # Judge0 client, test-case evaluation
         └── utils/           # JWT helpers
 ```
@@ -129,11 +129,14 @@ npm run make-admin -- user@example.com
 
 ### Code runner
 
-| Method | Endpoint   | Body                         | Description |
-| ------ | ---------- | ---------------------------- | ----------- |
-| POST   | `/api/run` | `{ slug, language, code }`   | Run code against the problem's **visible** test cases. `language` is `Cpp`, `Python`, `JavaScript` or `Java` |
+Both routes require `Authorization: Bearer <token>` (every run uses the Judge0 quota). `language` is `Cpp`, `Python`, `JavaScript` or `Java`.
 
-Response:
+| Method | Endpoint      | Body                         | Description |
+| ------ | ------------- | ---------------------------- | ----------- |
+| POST   | `/api/run`    | `{ slug, language, code }`   | Run code against the problem's **visible** test cases |
+| POST   | `/api/submit` | `{ slug, language, code }`   | Run code against **all** test cases and save a submission |
+
+`/api/run` response:
 
 ```js
 {
@@ -144,6 +147,8 @@ Response:
   results: [{ input, expectedOutput, stdout, stderr, verdict, time, memory }]
 }
 ```
+
+`/api/submit` returns the same fields plus `submissionId`, `time` (slowest case, seconds) and `memory` (highest, KB). Each entry in `results` has `hidden: true|false`; hidden test cases only include `verdict`, `time` and `memory`, never their input or output.
 
 Outputs are compared as JSON when both sides parse (so `[0, 1]` equals `[0,1]`), otherwise as text with trailing whitespace ignored. All test cases are sent to Judge0 in one batch request.
 
@@ -163,7 +168,8 @@ Errors are returned as JSON: `{ "message": "..." }` with status `400` (validatio
   description: "...",         // paragraphs separated by a blank line, `backticks` for inline code
   examples: [{ input: "nums = [2,7,11,15], target = 9", output: "[0,1]", explanation: "..." }],
   constraints: ["2 ≤ nums.length ≤ 10^4"],
-  testCases: [{ input: "[2,7,11,15]\n9", output: "[0,1]", hidden: false }]
+  testCases: [{ input: "[2,7,11,15]\n9", output: "[0,1]", hidden: false }],
+  starterCode: { Cpp: "...", Python: "...", JavaScript: "...", Java: "..." }
 }
 ```
 
@@ -174,4 +180,6 @@ Errors are returned as JSON: `{ "message": "..." }` with status `400` (validatio
 - Linked lists and trees are passed as arrays (trees in level order, `null` for a missing node)
 - `hidden: true` test cases are never sent to the client
 
-To add a problem, append it to [`server/src/seed/questions.js`](server/src/seed/questions.js) and run `npm run seed`.
+**Starter code** is what the editor shows for each language. It has the solution function for the user to fill in, plus an input/output section that reads the test case from stdin, calls the function, and prints the result as JSON. When a problem accepts any order (e.g. Subsets), the input/output section sorts the result before printing so it matches the expected output. Java code must use `public class Main`.
+
+To add a problem, append it to [`server/src/seed/questions.js`](server/src/seed/questions.js), add its starter code to [`server/src/seed/starterCode.js`](server/src/seed/starterCode.js), and run `npm run seed`.

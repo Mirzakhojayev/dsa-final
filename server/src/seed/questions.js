@@ -4,7 +4,8 @@
 //   input  - one JSON value per line (each line is one function argument)
 //   output - the expected return value as JSON
 // Linked lists and trees are passed as arrays (trees in level order, null = no node).
-// Problems that allow "any order" ask for a fixed order so outputs can be compared exactly.
+// For problems that accept any order, expected outputs are sorted; the starter code
+// (starterCode.js) sorts the user's result the same way before printing it.
 
 const tc = (input, output, hidden = false) => ({ input, output, hidden });
 
@@ -18,7 +19,7 @@ module.exports = [
     description: [
       "Given an array of integers `nums` and an integer `target`, return the indices of the two numbers such that they add up to `target`.",
       "You may assume that each input has exactly one solution, and you may not use the same element twice.",
-      "Return the two indices in ascending order.",
+      "You can return the answer in any order.",
     ].join("\n\n"),
     examples: [
       {
@@ -203,7 +204,7 @@ module.exports = [
     category: "Intervals",
     description: [
       "Given an array of `intervals` where `intervals[i] = [start_i, end_i]`, merge all overlapping intervals, and return an array of the non-overlapping intervals that cover all the intervals in the input.",
-      "Return the merged intervals sorted by their start.",
+      "You can return the merged intervals in any order.",
     ].join("\n\n"),
     examples: [
       {
@@ -298,7 +299,7 @@ module.exports = [
     description: [
       "Given an integer array `nums` of unique elements, return all possible subsets (the power set).",
       "The solution set must not contain duplicate subsets.",
-      "Sort the elements inside each subset in ascending order, then sort the subsets by length, and subsets of the same length lexicographically.",
+      "Return the solution in any order.",
     ].join("\n\n"),
     examples: [
       {

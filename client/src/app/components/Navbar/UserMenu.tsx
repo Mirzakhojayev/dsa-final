@@ -70,7 +70,7 @@ const UserMenu = () => {
       {open && (
         <div
           role='menu'
-          className='absolute right-0 mt-2 w-60 rounded-xl border border-[#2A2A2A] bg-[#141414] p-2 shadow-xl'>
+          className='absolute right-0 z-50 mt-2 w-60 rounded-xl border border-[#2A2A2A] bg-[#141414] p-2 shadow-xl'>
           <div className='px-3 py-2 border-b border-[#2A2A2A] mb-1'>
             <p className='font-semibold'>
               {user.firstName} {user.lastName}

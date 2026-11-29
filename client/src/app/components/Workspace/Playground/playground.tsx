@@ -6,7 +6,8 @@ import type {OnMount} from "@monaco-editor/react";
 import LanguageModal from "./languageModal";
 import ResultPanel from "./resultPanel";
 import {useLanguageStore, type Language} from "@/store/useLanguageStore";
-import {runCode} from "@/lib/api";
+import {ApiError, runCode} from "@/lib/api";
+import {useAuthStore} from "@/store/useAuthStore";
 import type {Question} from "@/types/question";
 import type {RunResult} from "@/types/run";
 
@@ -14,8 +15,8 @@ const Editor = dynamic(() => import("@monaco-editor/react"), {ssr: false});
 
 const LANGUAGES: Language[] = ["Cpp", "Python", "JavaScript", "Java"];
 
-// Generic templates. TODO (step 4.4): per-problem starter code that reads stdin.
-const defaultCode: Record<Language, string> = {
+// Used only when a problem has no starter code for a language.
+const fallbackCode: Record<Language, string> = {
   Cpp: `#include <bits/stdc++.h>
 using namespace std;
 
@@ -46,12 +47,19 @@ public class Main {
 // reloading the page never loses work.
 const storageKey = (slug: string, lang: Language) => `dsa:code:${slug}:${lang}`;
 
-const loadCode = (slug: string): Record<Language, string> => {
-  const code = {...defaultCode};
-  if (typeof window === "undefined") return code;
+// The problem's starter code (reads stdin, prints the result), or a generic template.
+const starterFor = (question: Question, lang: Language) =>
+  question.starterCode?.[lang] || fallbackCode[lang];
+
+// Saved code wins over starter code.
+const loadCode = (question: Question): Record<Language, string> => {
+  const code = {} as Record<Language, string>;
   for (const lang of LANGUAGES) {
-    const saved = window.localStorage.getItem(storageKey(slug, lang));
-    if (saved !== null) code[lang] = saved;
+    const saved =
+      typeof window === "undefined"
+        ? null
+        : window.localStorage.getItem(storageKey(question.slug, lang));
+    code[lang] = saved ?? starterFor(question, lang);
   }
   return code;
 };
@@ -63,7 +71,7 @@ type Props = {
 const Playground = ({question}: Props) => {
   const {language} = useLanguageStore();
   const [isLanguageModalOpen, setIsLanguageModalOpen] = useState(false);
-  const [code, setCode] = useState(() => loadCode(question.slug));
+  const [code, setCode] = useState(() => loadCode(question));
 
   const updateCode = (value: string) => {
     setCode((prev) => ({...prev, [language]: value}));
@@ -72,7 +80,7 @@ const Playground = ({question}: Props) => {
 
   const resetCode = () => {
     if (!window.confirm("Kodni boshlang'ich holatiga qaytarasizmi?")) return;
-    setCode((prev) => ({...prev, [language]: defaultCode[language]}));
+    setCode((prev) => ({...prev, [language]: starterFor(question, language)}));
     window.localStorage.removeItem(storageKey(question.slug, language));
   };
 
@@ -81,22 +89,35 @@ const Playground = ({question}: Props) => {
   const [result, setResult] = useState<RunResult | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [runCount, setRunCount] = useState(0); // remounts ResultPanel to reset its tab
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const {token, logout} = useAuthStore();
 
   const run = async () => {
     if (running) return;
-    setRunning(true);
     setRunError(null);
+    if (!token) {
+      setResult(null);
+      setNeedsLogin(true);
+      return;
+    }
+
+    setNeedsLogin(false);
+    setRunning(true);
     try {
-      const res = await runCode({
-        slug: question.slug,
-        language,
-        code: code[language],
-      });
+      const res = await runCode(
+        {slug: question.slug, language, code: code[language]},
+        token
+      );
       setResult(res);
       setRunCount((c) => c + 1);
     } catch (err) {
       setResult(null);
-      setRunError(err instanceof Error ? err.message : "Xatolik yuz berdi");
+      if (err instanceof ApiError && err.status === 401) {
+        logout(); // token expired or invalid
+        setNeedsLogin(true);
+      } else {
+        setRunError(err instanceof Error ? err.message : "Xatolik yuz berdi");
+      }
     } finally {
       setRunning(false);
     }
@@ -180,6 +201,7 @@ const Playground = ({question}: Props) => {
             running={running}
             result={result}
             error={runError}
+            loginHref={needsLogin ? `/login?next=${encodeURIComponent(`/problem/${question.slug}`)}` : null}
           />
         </div>
       </div>

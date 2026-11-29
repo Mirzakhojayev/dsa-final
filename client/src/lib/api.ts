@@ -1,6 +1,6 @@
 import type { Question, QuestionListItem } from "@/types/question";
 import type { AuthResponse, User } from "@/types/user";
-import type { RunResult } from "@/types/run";
+import type { RunResult, SubmitResult } from "@/types/run";
 import type { Language } from "@/store/useLanguageStore";
 
 export const API_URL =
@@ -105,9 +105,18 @@ export type RunInput = {
   code: string;
 };
 
-// Runs code against the problem's visible test cases.
-export const runCode = (input: RunInput) =>
+// Runs code against the problem's visible test cases. Requires login.
+export const runCode = (input: RunInput, token: string) =>
   request<RunResult>("/api/run", {
     method: "POST",
     body: JSON.stringify(input),
+    token,
+  });
+
+// Runs code against all test cases (including hidden) and saves a submission. Requires login.
+export const submitCode = (input: RunInput, token: string) =>
+  request<SubmitResult>("/api/submit", {
+    method: "POST",
+    body: JSON.stringify(input),
+    token,
   });

@@ -26,3 +26,20 @@ export type RunResult = {
   compileOutput: string | null;
   results: TestResult[];
 };
+
+// Hidden test cases only report their verdict, never input/output.
+export type SubmitTestResult =
+  | ({hidden: false} & TestResult)
+  | {hidden: true; verdict: Verdict; time: number | null; memory: number | null};
+
+// Returned by POST /api/submit
+export type SubmitResult = {
+  submissionId: string;
+  status: Verdict;
+  passed: number;
+  total: number;
+  compileOutput: string | null;
+  time: number | null; // slowest test case, seconds
+  memory: number | null; // highest memory use, KB
+  results: SubmitTestResult[];
+};

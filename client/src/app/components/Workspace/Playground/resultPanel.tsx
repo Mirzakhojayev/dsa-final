@@ -1,5 +1,6 @@
 "use client";
 import {CheckCircle2, Loader2, Terminal, XCircle} from "lucide-react";
+import Link from "next/link";
 import React, {useState} from "react";
 import type {RunResult, Verdict} from "@/types/run";
 
@@ -30,9 +31,11 @@ type Props = {
   running: boolean;
   result: RunResult | null;
   error: string | null;
+  // Set when the user must log in before running code.
+  loginHref: string | null;
 };
 
-const ResultPanel = ({running, result, error}: Props) => {
+const ResultPanel = ({running, result, error, loginHref}: Props) => {
   const [selected, setSelected] = useState(0);
   const current = result?.results[Math.min(selected, result.results.length - 1)];
 
@@ -54,9 +57,20 @@ const ResultPanel = ({running, result, error}: Props) => {
           </div>
         )}
 
+        {!running && loginHref && (
+          <div className='text-sm text-[#b4b4b4]'>
+            <p>Kodni ishga tushirish uchun tizimga kiring.</p>
+            <Link
+              href={loginHref}
+              className='inline-block mt-3 px-4 py-1 rounded bg-gray-100 text-black hover:opacity-70'>
+              Kirish
+            </Link>
+          </div>
+        )}
+
         {!running && error && <p className='text-red-400'>{error}</p>}
 
-        {!running && !error && !result && (
+        {!running && !error && !loginHref && !result && (
           <p className='text-[#888888] text-sm'>
             Kodingizni test holatlarida tekshirish uchun &quot;Ishga tushirish&quot; tugmasini
             bosing.

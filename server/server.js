@@ -6,6 +6,7 @@ const cors = require("cors");
 const questionRoutes = require("./src/routes/questionRoutes");
 const authRoutes = require("./src/routes/authRoutes");
 const runRoutes = require("./src/routes/runRoutes");
+const submitRoutes = require("./src/routes/submitRoutes");
 const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 
 const app = express();
@@ -24,6 +25,7 @@ app.get("/", (req, res) => {
 app.use("/api/questions", questionRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/run", runRoutes);
+app.use("/api/submit", submitRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
