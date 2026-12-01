@@ -39,6 +39,10 @@ export type Question = QuestionSummary & {
   testCases: TestCase[];
   // Empty string or missing = no starter code for that language.
   starterCode?: Partial<Record<Language, string>>;
+  // Editorial tab. Empty = not written yet. Format: see client RichText.
+  editorial?: string;
+  // Solution tab. Empty code = not written yet.
+  solution?: {language: string; code: string};
   // Neighbours by order, for the Prev/Next buttons (null at either end).
   prev: QuestionLink | null;
   next: QuestionLink | null;

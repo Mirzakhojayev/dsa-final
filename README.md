@@ -31,7 +31,7 @@ dsa-final/
         ├── model/           # Mongoose models (Question, User, Submission)
         ├── routes/          # Express routers
         ├── scripts/         # One-off CLI scripts (make-admin)
-        ├── seed/            # Seed data (problems + starter code) and script
+        ├── seed/            # Seed data (problems, starter code, editorials) and script
         ├── services/        # Judge0 client, test-case evaluation
         └── utils/           # JWT helpers
 ```
@@ -169,7 +169,9 @@ Errors are returned as JSON: `{ "message": "..." }` with status `400` (validatio
   examples: [{ input: "nums = [2,7,11,15], target = 9", output: "[0,1]", explanation: "..." }],
   constraints: ["2 ≤ nums.length ≤ 10^4"],
   testCases: [{ input: "[2,7,11,15]\n9", output: "[0,1]", hidden: false }],
-  starterCode: { Cpp: "...", Python: "...", JavaScript: "...", Java: "..." }
+  starterCode: { Cpp: "...", Python: "...", JavaScript: "...", Java: "..." },
+  editorial: "## G'oya\n\n...",  // Editorial tab, same format as description plus "## " headings and "- " bullets
+  solution: { language: "Python", code: "..." }  // Solution tab
 }
 ```
 
@@ -182,4 +184,4 @@ Errors are returned as JSON: `{ "message": "..." }` with status `400` (validatio
 
 **Starter code** is what the editor shows for each language. It has the solution function for the user to fill in, plus an input/output section that reads the test case from stdin, calls the function, and prints the result as JSON. When a problem accepts any order (e.g. Subsets), the input/output section sorts the result before printing so it matches the expected output. Java code must use `public class Main`.
 
-To add a problem, append it to [`server/src/seed/questions.js`](server/src/seed/questions.js), add its starter code to [`server/src/seed/starterCode.js`](server/src/seed/starterCode.js), and run `npm run seed`.
+To add a problem, append it to [`server/src/seed/questions.js`](server/src/seed/questions.js), add its starter code to [`server/src/seed/starterCode.js`](server/src/seed/starterCode.js) and its editorial and Python solution to [`server/src/seed/editorials.js`](server/src/seed/editorials.js), then run `npm run seed`.

@@ -23,7 +23,11 @@ const Workspace = ({question}: Props) => {
         direction='horizontal'
         cursor='col-resize'>
         <div style={{width: "100%", height: "100%"}}>
-          <ProblemDescription question={question} />
+          {/* key: reset the open tab (and a revealed solution) on another problem */}
+          <ProblemDescription
+            key={question.slug}
+            question={question}
+          />
         </div>
         <div style={{width: "100%", height: "100%"}}>
           {/* key: start with fresh editor state when navigating to another problem */}

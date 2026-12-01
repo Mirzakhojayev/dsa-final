@@ -63,6 +63,17 @@ const questionSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    // Explanation of the approach, shown in the Editorial tab. Same format as
+    // `description`, plus "## " headings and "- " bullet lines.
+    editorial: {
+      type: String,
+      default: "",
+    },
+    // Reference solution, shown in the Solution tab.
+    solution: {
+      language: { type: String, default: "Python" },
+      code: { type: String, default: "" },
+    },
     // Code shown in the editor for each language. It reads the test input from
     // stdin and prints the result, so users only write the solution function.
     starterCode: {

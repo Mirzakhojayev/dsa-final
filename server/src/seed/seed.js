@@ -6,6 +6,7 @@ const mongoose = require("mongoose");
 const Question = require("../model/questionModel/questionModel");
 const questions = require("./questions");
 const starterCode = require("./starterCode");
+const editorials = require("./editorials");
 
 const run = async () => {
   if (!process.env.MONGO_URL) {
@@ -15,7 +16,14 @@ const run = async () => {
 
   for (const q of questions) {
     if (!starterCode[q.slug]) console.warn(`  ! no starter code for ${q.slug}`);
-    const doc = { ...q, starterCode: starterCode[q.slug] ?? {} };
+    if (!editorials[q.slug]) console.warn(`  ! no editorial for ${q.slug}`);
+    const { editorial = "", solution = "" } = editorials[q.slug] ?? {};
+    const doc = {
+      ...q,
+      starterCode: starterCode[q.slug] ?? {},
+      editorial,
+      solution: { language: "Python", code: solution },
+    };
 
     await Question.findOneAndUpdate({ slug: q.slug }, doc, {
       upsert: true,
