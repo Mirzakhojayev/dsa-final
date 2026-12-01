@@ -1,15 +1,14 @@
 "use client";
-import {ChevronDown, Code2, Loader2, Play, RotateCcw} from "lucide-react";
+import {ChevronDown, CloudUpload, Code2, Loader2, Play, RotateCcw} from "lucide-react";
 import React, {useEffect, useRef, useState} from "react";
 import dynamic from "next/dynamic";
 import type {OnMount} from "@monaco-editor/react";
 import LanguageModal from "./languageModal";
-import ResultPanel from "./resultPanel";
+import ResultPanel, {type Outcome} from "./resultPanel";
 import {useLanguageStore, type Language} from "@/store/useLanguageStore";
-import {ApiError, runCode} from "@/lib/api";
+import {ApiError, runCode, submitCode} from "@/lib/api";
 import {useAuthStore} from "@/store/useAuthStore";
 import type {Question} from "@/types/question";
-import type {RunResult} from "@/types/run";
 
 const Editor = dynamic(() => import("@monaco-editor/react"), {ssr: false});
 
@@ -84,53 +83,64 @@ const Playground = ({question}: Props) => {
     window.localStorage.removeItem(storageKey(question.slug, language));
   };
 
-  // ---------- Run ----------
-  const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<RunResult | null>(null);
-  const [runError, setRunError] = useState<string | null>(null);
-  const [runCount, setRunCount] = useState(0); // remounts ResultPanel to reset its tab
+  // ---------- Run / Submit ----------
+  const [pending, setPending] = useState<"run" | "submit" | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [execError, setExecError] = useState<string | null>(null);
+  const [execCount, setExecCount] = useState(0); // remounts ResultPanel to reset its tab
   const [needsLogin, setNeedsLogin] = useState(false);
-  const {token, logout} = useAuthStore();
+  const {token, user, setUser, logout} = useAuthStore();
 
-  const run = async () => {
-    if (running) return;
-    setRunError(null);
+  const execute = async (kind: "run" | "submit") => {
+    if (pending) return;
+    setExecError(null);
     if (!token) {
-      setResult(null);
+      setOutcome(null);
       setNeedsLogin(true);
       return;
     }
 
     setNeedsLogin(false);
-    setRunning(true);
+    setPending(kind);
+    const input = {slug: question.slug, language, code: code[language]};
     try {
-      const res = await runCode(
-        {slug: question.slug, language, code: code[language]},
-        token
-      );
-      setResult(res);
-      setRunCount((c) => c + 1);
+      if (kind === "run") {
+        setOutcome({kind, data: await runCode(input, token)});
+      } else {
+        const data = await submitCode(input, token);
+        setOutcome({kind, data});
+        // Mirror the server: an accepted submission marks the problem as solved.
+        if (data.solved && user && !user.solvedQuestions.includes(data.questionId)) {
+          setUser({...user, solvedQuestions: [...user.solvedQuestions, data.questionId]});
+        }
+      }
+      setExecCount((c) => c + 1);
     } catch (err) {
-      setResult(null);
+      setOutcome(null);
       if (err instanceof ApiError && err.status === 401) {
         logout(); // token expired or invalid
         setNeedsLogin(true);
       } else {
-        setRunError(err instanceof Error ? err.message : "Xatolik yuz berdi");
+        setExecError(err instanceof Error ? err.message : "Xatolik yuz berdi");
       }
     } finally {
-      setRunning(false);
+      setPending(null);
     }
   };
 
-  // Ctrl/Cmd + Enter runs the code. The editor command is registered once,
-  // so it calls the latest `run` through a ref.
-  const runRef = useRef(run);
+  // Ctrl/Cmd + Enter runs, Ctrl/Cmd + Shift + Enter submits. Editor commands are
+  // registered once, so they call the latest `execute` through a ref.
+  const executeRef = useRef(execute);
   useEffect(() => {
-    runRef.current = run;
+    executeRef.current = execute;
   });
   const onEditorMount: OnMount = (editor, monaco) => {
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () =>
+      executeRef.current("run")
+    );
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () =>
+      executeRef.current("submit")
+    );
   };
 
   return (
@@ -161,10 +171,10 @@ const Playground = ({question}: Props) => {
             </button>
             <button
               className='flex items-center gap-1 rounded-md bg-[#3a3a3a] px-3 py-1 text-sm text-white cursor-pointer hover:bg-[#4a4a4a] disabled:opacity-60 disabled:cursor-not-allowed'
-              onClick={run}
-              disabled={running}
+              onClick={() => execute("run")}
+              disabled={pending !== null}
               title='Ishga tushirish (Ctrl + Enter)'>
-              {running ? (
+              {pending === "run" ? (
                 <Loader2
                   size={14}
                   className='animate-spin'
@@ -173,6 +183,21 @@ const Playground = ({question}: Props) => {
                 <Play size={14} />
               )}
               Ishga tushirish
+            </button>
+            <button
+              className='flex items-center gap-1 rounded-md bg-green-700 px-3 py-1 text-sm text-white cursor-pointer hover:bg-green-600 disabled:opacity-60 disabled:cursor-not-allowed'
+              onClick={() => execute("submit")}
+              disabled={pending !== null}
+              title='Yuborish (Ctrl + Shift + Enter)'>
+              {pending === "submit" ? (
+                <Loader2
+                  size={14}
+                  className='animate-spin'
+                />
+              ) : (
+                <CloudUpload size={14} />
+              )}
+              Yuborish
             </button>
           </div>
         </div>
@@ -197,10 +222,10 @@ const Playground = ({question}: Props) => {
         </div>
         <div className='h-[40%] min-h-[180px] border-t border-[#4e4e4e]'>
           <ResultPanel
-            key={runCount}
-            running={running}
-            result={result}
-            error={runError}
+            key={execCount}
+            pending={pending}
+            outcome={outcome}
+            error={execError}
             loginHref={needsLogin ? `/login?next=${encodeURIComponent(`/problem/${question.slug}`)}` : null}
           />
         </div>

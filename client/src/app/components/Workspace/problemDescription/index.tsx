@@ -1,3 +1,4 @@
+"use client";
 import {
   BookOpenText,
   CheckCircle,
@@ -5,6 +6,7 @@ import {
   NotebookText,
 } from "lucide-react";
 import React from "react";
+import {useAuthStore} from "@/store/useAuthStore";
 import type {Difficulty, Question} from "@/types/question";
 
 const difficultyColor: Record<Difficulty, string> = {
@@ -32,6 +34,9 @@ type Props = {
 };
 
 const ProblemDescription = ({question}: Props) => {
+  const solved = useAuthStore(
+    (s) => s.user?.solvedQuestions.includes(question._id) ?? false
+  );
   const paragraphs = question.description
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -76,10 +81,14 @@ const ProblemDescription = ({question}: Props) => {
               <div className='bg-[#333333] text-[#b4b4b4] inline-block rounded-[21px] px-2.5 py-1 ml-2 text-xs font-medium'>
                 {question.category}
               </div>
-              {/* TODO (step 4.8): show only when the user has solved this problem */}
-              <div className='rounded p-[3px] ml-4 text-lg text-green-500'>
-                <CheckCircle />
-              </div>
+              {solved && (
+                <div
+                  className='flex items-center gap-1 rounded p-[3px] ml-4 text-sm text-green-500'
+                  title='Siz bu masalani yechgansiz'>
+                  <CheckCircle size={20} />
+                  <span>Yechilgan</span>
+                </div>
+              )}
             </div>
 
             {/* Problem statement */}

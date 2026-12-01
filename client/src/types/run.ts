@@ -35,6 +35,8 @@ export type SubmitTestResult =
 // Returned by POST /api/submit
 export type SubmitResult = {
   submissionId: string;
+  questionId: string;
+  solved: boolean; // true when every test case passed
   status: Verdict;
   passed: number;
   total: number;

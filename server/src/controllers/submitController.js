@@ -1,6 +1,7 @@
 const Question = require("../model/questionModel/questionModel");
 const Submission = require("../model/submissionModel/submissionModel");
-const { evaluate } = require("../services/evaluate");
+const User = require("../model/userModel/userModel");
+const { evaluate, VERDICT } = require("../services/evaluate");
 const { validateCodeRequest } = require("./runController");
 
 const maxOf = (values) => {
@@ -39,6 +40,15 @@ const submitCode = async (req, res) => {
     memory,
   });
 
+  // Accepted: mark the question as solved ($addToSet keeps it unique).
+  const accepted = evaluation.status === VERDICT.ACCEPTED;
+  if (accepted) {
+    await User.updateOne(
+      { _id: req.user._id },
+      { $addToSet: { solvedQuestions: question._id } }
+    );
+  }
+
   // Hidden test cases: only report the verdict, never the input/output,
   // so users can't read them by submitting code that prints its input.
   const results = evaluation.results.map((r, i) =>
@@ -49,6 +59,8 @@ const submitCode = async (req, res) => {
 
   res.status(201).json({
     submissionId: submission._id,
+    questionId: question._id,
+    solved: accepted,
     status: evaluation.status,
     passed: evaluation.passed,
     total: evaluation.total,

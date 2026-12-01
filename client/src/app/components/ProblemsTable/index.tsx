@@ -4,6 +4,7 @@ import {useCallback, useEffect, useState} from "react";
 import Link from "next/link";
 import {CheckCircle} from "lucide-react";
 import {getQuestions} from "@/lib/api";
+import {useAuthStore} from "@/store/useAuthStore";
 import type {Difficulty, QuestionListItem} from "@/types/question";
 
 const difficultyColor: Record<Difficulty, string> = {
@@ -19,6 +20,8 @@ const ProblemsTable = () => {
   const [problems, setProblems] = useState<QuestionListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const user = useAuthStore((s) => s.user);
+  const solved = new Set(user?.solvedQuestions ?? []);
 
   const load = useCallback((signal?: AbortSignal) => {
     setLoading(true);
@@ -114,9 +117,14 @@ const ProblemsTable = () => {
             <tr
               key={doc.slug}
               className='align-middle hover:opacity-70 cursor-pointer'>
-              {/* TODO (step 4.8): show only for problems the user has solved */}
-              <td className='px-4 py-2 bg-[#151515] text-[#FFFFFF] rounded-l-lg w-10'>
-                <CheckCircle size={22} />
+              <td className='px-4 py-2 bg-[#151515] rounded-l-lg w-10'>
+                {solved.has(doc._id) && (
+                  <CheckCircle
+                    size={22}
+                    className='text-green-500'
+                    aria-label='Yechilgan'
+                  />
+                )}
               </td>
 
               <td className='px-4 py-2 bg-[#151515] text-[#FFFFFF] font-semibold'>

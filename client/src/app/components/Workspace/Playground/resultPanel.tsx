@@ -1,11 +1,56 @@
 "use client";
-import {CheckCircle2, Loader2, Terminal, XCircle} from "lucide-react";
+import {CheckCircle2, Loader2, Lock, Terminal, XCircle} from "lucide-react";
 import Link from "next/link";
 import React, {useState} from "react";
-import type {RunResult, Verdict} from "@/types/run";
+import type {RunResult, SubmitResult, Verdict} from "@/types/run";
+
+export type Outcome =
+  | {kind: "run"; data: RunResult}
+  | {kind: "submit"; data: SubmitResult};
 
 const verdictColor = (verdict: Verdict) =>
   verdict === "Accepted" ? "text-green-500" : "text-red-500";
+
+const formatStats = (time: number | null, memory: number | null) =>
+  [
+    time != null && `Vaqt: ${Math.round(time * 1000)} ms`,
+    memory != null && `Xotira: ${(memory / 1024).toFixed(1)} MB`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+// One tab per test case. Run results are all visible; submit results may be hidden.
+type CaseTab = {
+  label: string;
+  verdict: Verdict;
+  time: number | null;
+  memory: number | null;
+  details: {
+    input: string;
+    expectedOutput: string;
+    stdout: string | null;
+    stderr: string | null;
+  } | null; // null = hidden test case
+};
+
+const toTabs = (outcome: Outcome): CaseTab[] => {
+  if (outcome.kind === "run") {
+    return outcome.data.results.map((r, i) => ({
+      label: `Case ${i + 1}`,
+      verdict: r.verdict,
+      time: r.time,
+      memory: r.memory,
+      details: r,
+    }));
+  }
+  let visible = 0;
+  let hidden = 0;
+  return outcome.data.results.map((r) =>
+    r.hidden
+      ? {label: `Yashirin ${++hidden}`, verdict: r.verdict, time: r.time, memory: r.memory, details: null}
+      : {label: `Case ${++visible}`, verdict: r.verdict, time: r.time, memory: r.memory, details: r}
+  );
+};
 
 const Block = ({
   label,
@@ -28,16 +73,21 @@ const Block = ({
 );
 
 type Props = {
-  running: boolean;
-  result: RunResult | null;
+  pending: "run" | "submit" | null;
+  outcome: Outcome | null;
   error: string | null;
   // Set when the user must log in before running code.
   loginHref: string | null;
 };
 
-const ResultPanel = ({running, result, error, loginHref}: Props) => {
-  const [selected, setSelected] = useState(0);
-  const current = result?.results[Math.min(selected, result.results.length - 1)];
+const ResultPanel = ({pending, outcome, error, loginHref}: Props) => {
+  const tabs = outcome ? toTabs(outcome) : [];
+  // Open the first failing case, so the user sees what went wrong right away.
+  const [selected, setSelected] = useState(() =>
+    Math.max(0, tabs.findIndex((t) => t.verdict !== "Accepted"))
+  );
+  const current = tabs[Math.min(selected, tabs.length - 1)];
+  const data = outcome?.data;
 
   return (
     <div className='h-full flex flex-col'>
@@ -47,19 +97,19 @@ const ResultPanel = ({running, result, error, loginHref}: Props) => {
       </div>
 
       <div className='flex-1 overflow-y-auto custom-scrollbar px-4 py-3 text-white'>
-        {running && (
+        {pending && (
           <div className='flex items-center gap-2 text-[#b4b4b4]'>
             <Loader2
               size={18}
               className='animate-spin'
             />
-            <span>Ishga tushirilmoqda...</span>
+            <span>{pending === "submit" ? "Barcha testlar tekshirilmoqda..." : "Ishga tushirilmoqda..."}</span>
           </div>
         )}
 
-        {!running && loginHref && (
+        {!pending && loginHref && (
           <div className='text-sm text-[#b4b4b4]'>
-            <p>Kodni ishga tushirish uchun tizimga kiring.</p>
+            <p>Kodni ishga tushirish va yuborish uchun tizimga kiring.</p>
             <Link
               href={loginHref}
               className='inline-block mt-3 px-4 py-1 rounded bg-gray-100 text-black hover:opacity-70'>
@@ -68,44 +118,59 @@ const ResultPanel = ({running, result, error, loginHref}: Props) => {
           </div>
         )}
 
-        {!running && error && <p className='text-red-400'>{error}</p>}
+        {!pending && error && <p className='text-red-400'>{error}</p>}
 
-        {!running && !error && !loginHref && !result && (
+        {!pending && !error && !loginHref && !outcome && (
           <p className='text-[#888888] text-sm'>
-            Kodingizni test holatlarida tekshirish uchun &quot;Ishga tushirish&quot; tugmasini
-            bosing.
+            &quot;Ishga tushirish&quot; kodingizni namunaviy testlarda tekshiradi.
+            &quot;Yuborish&quot; esa barcha, jumladan yashirin testlarda tekshirib, natijani saqlaydi.
           </p>
         )}
 
-        {!running && !error && result && (
+        {!pending && !error && outcome && data && (
           <>
-            <div className='flex items-baseline gap-3'>
-              <h3 className={`text-xl font-semibold ${verdictColor(result.status)}`}>
-                {result.status}
+            {/* Summary */}
+            <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1'>
+              {outcome.kind === "submit" && (
+                <span className='text-xs uppercase tracking-wide text-[#888888]'>Yuborish</span>
+              )}
+              <h3 className={`text-xl font-semibold ${verdictColor(data.status)}`}>
+                {data.status}
               </h3>
               <span className='text-sm text-[#888888]'>
-                {result.passed} / {result.total} test o&apos;tdi
+                {data.passed} / {data.total} test o&apos;tdi
               </span>
+              {outcome.kind === "submit" && (
+                <span className='text-sm text-[#888888]'>
+                  {formatStats(outcome.data.time, outcome.data.memory)}
+                </span>
+              )}
             </div>
 
-            {result.compileOutput ? (
+            {outcome.kind === "submit" && outcome.data.solved && (
+              <p className='mt-2 text-sm text-green-400'>
+                Tabriklaymiz! Masala yechildi va profilingizga qo&apos;shildi.
+              </p>
+            )}
+
+            {data.compileOutput ? (
               <Block
                 label='Kompilyatsiya xatosi'
                 tone='error'>
-                {result.compileOutput}
+                {data.compileOutput}
               </Block>
             ) : (
               <>
                 {/* Case tabs */}
                 <div className='flex flex-wrap gap-2 mt-3'>
-                  {result.results.map((r, idx) => (
+                  {tabs.map((tab, idx) => (
                     <button
                       key={idx}
                       onClick={() => setSelected(idx)}
                       className={`flex items-center gap-1 rounded-md px-3 py-1 text-sm cursor-pointer ${
                         idx === selected ? "bg-[#444444]" : "bg-[#2f2f2f] hover:bg-[#3a3a3a]"
                       }`}>
-                      {r.verdict === "Accepted" ? (
+                      {tab.verdict === "Accepted" ? (
                         <CheckCircle2
                           size={14}
                           className='text-green-500'
@@ -116,7 +181,13 @@ const ResultPanel = ({running, result, error, loginHref}: Props) => {
                           className='text-red-500'
                         />
                       )}
-                      Case {idx + 1}
+                      {!tab.details && (
+                        <Lock
+                          size={12}
+                          className='text-[#888888]'
+                        />
+                      )}
+                      {tab.label}
                     </button>
                   ))}
                 </div>
@@ -128,24 +199,33 @@ const ResultPanel = ({running, result, error, loginHref}: Props) => {
                         {current.verdict}
                       </p>
                     )}
-                    <Block label='Kirish (stdin)'>{current.input}</Block>
-                    <Block label='Sizning natijangiz'>
-                      {current.stdout?.trimEnd() || <span className='text-[#888888]'>(bo&apos;sh)</span>}
-                    </Block>
-                    <Block label='Kutilgan natija'>{current.expectedOutput}</Block>
-                    {current.stderr && (
-                      <Block
-                        label='Xatolik (stderr)'
-                        tone='error'>
-                        {current.stderr}
-                      </Block>
+
+                    {current.details ? (
+                      <>
+                        <Block label='Kirish (stdin)'>{current.details.input}</Block>
+                        <Block label='Sizning natijangiz'>
+                          {current.details.stdout?.trimEnd() || (
+                            <span className='text-[#888888]'>(bo&apos;sh)</span>
+                          )}
+                        </Block>
+                        <Block label='Kutilgan natija'>{current.details.expectedOutput}</Block>
+                        {current.details.stderr && (
+                          <Block
+                            label='Xatolik (stderr)'
+                            tone='error'>
+                            {current.details.stderr}
+                          </Block>
+                        )}
+                      </>
+                    ) : (
+                      <p className='mt-3 text-sm text-[#888888]'>
+                        Bu yashirin test: uning kirish va chiqish ma&apos;lumotlari ko&apos;rsatilmaydi.
+                      </p>
                     )}
-                    {(current.time != null || current.memory != null) && (
+
+                    {formatStats(current.time, current.memory) && (
                       <p className='mt-3 text-xs text-[#888888]'>
-                        {current.time != null && `Vaqt: ${Math.round(current.time * 1000)} ms`}
-                        {current.time != null && current.memory != null && " · "}
-                        {current.memory != null &&
-                          `Xotira: ${(current.memory / 1024).toFixed(1)} MB`}
+                        {formatStats(current.time, current.memory)}
                       </p>
                     )}
                   </div>

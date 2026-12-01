@@ -148,7 +148,7 @@ Both routes require `Authorization: Bearer <token>` (every run uses the Judge0 q
 }
 ```
 
-`/api/submit` returns the same fields plus `submissionId`, `time` (slowest case, seconds) and `memory` (highest, KB). Each entry in `results` has `hidden: true|false`; hidden test cases only include `verdict`, `time` and `memory`, never their input or output.
+`/api/submit` returns the same fields plus `submissionId`, `questionId`, `solved` (true when every test passed), `time` (slowest case, seconds) and `memory` (highest, KB). An accepted submission adds the problem to the user's `solvedQuestions`. Each entry in `results` has `hidden: true|false`; hidden test cases only include `verdict`, `time` and `memory`, never their input or output.
 
 Outputs are compared as JSON when both sides parse (so `[0, 1]` equals `[0,1]`), otherwise as text with trailing whitespace ignored. All test cases are sent to Judge0 in one batch request.
 
