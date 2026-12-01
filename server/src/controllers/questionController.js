@@ -30,14 +30,27 @@ const getQuestions = async (req, res) => {
   );
 };
 
+const NEIGHBOR_FIELDS = "slug title order -_id";
+
 // GET /api/questions/:slug  (hidden test cases are never sent to the client)
+// Also returns the previous/next question by `order` (null at either end).
 const getQuestion = async (req, res) => {
   const question = await Question.findOne({ slug: req.params.slug }).lean();
   if (!question) {
     return res.status(404).json({ message: "Question not found" });
   }
   question.testCases = question.testCases.filter((tc) => !tc.hidden);
-  res.json(question);
+
+  const [prev, next] = await Promise.all([
+    Question.findOne({ order: { $lt: question.order } }, NEIGHBOR_FIELDS)
+      .sort({ order: -1 })
+      .lean(),
+    Question.findOne({ order: { $gt: question.order } }, NEIGHBOR_FIELDS)
+      .sort({ order: 1 })
+      .lean(),
+  ]);
+
+  res.json({ ...question, prev, next });
 };
 
 // POST /api/questions

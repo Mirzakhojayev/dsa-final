@@ -1,8 +1,8 @@
 "use client";
-import {Search} from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import UserMenu from "./UserMenu";
+import NavbarSearch from "./NavbarSearch";
 
 const Navbar = () => {
   return (
@@ -58,14 +58,7 @@ const Navbar = () => {
 
         {/* Search Bar */}
         <div className='flex items-center gap-4'>
-          <div className='relative flex h-min w-[240px]'>
-            <Search className='absolute left-[10px] top-1/2 mr-2 h-5 w-5 -translate-y-1/2 transform cursor-pointer' />
-            <input
-              className='w-full rounded-lg border border-border-primary h-8 bg-black p-2 pl-9 placeholder-gray-500 focus:border-transparent focus:outline-none'
-              type='search'
-              placeholder='Search...'
-            />
-          </div>
+          <NavbarSearch />
 
           <UserMenu />
         </div>

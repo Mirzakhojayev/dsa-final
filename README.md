@@ -105,7 +105,7 @@ Base URL: `http://localhost:4002`
 | Method | Endpoint               | Description |
 | ------ | ---------------------- | ----------- |
 | GET    | `/api/questions`       | List problems (`slug`, `order`, `title`, `difficulty`, `category`, `excerpt`), sorted by `order`. Optional query: `sort=newest`, `limit=N` (max 100) |
-| GET    | `/api/questions/:slug` | One problem with description, examples, constraints and **visible** test cases only |
+| GET    | `/api/questions/:slug` | One problem with description, examples, constraints, starter code and **visible** test cases only. Also `prev`/`next`: `{ slug, title, order }` of the neighbouring problems, or `null` |
 | POST   | `/api/questions`       | Create a problem (admin only) |
 | PUT    | `/api/questions/:slug` | Update a problem (admin only) |
 | DELETE | `/api/questions/:slug` | Delete a problem (admin only) |

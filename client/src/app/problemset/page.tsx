@@ -1,4 +1,4 @@
-import React from "react";
+import React, {Suspense} from "react";
 import Navbar from "../components/Navbar";
 import ProblemsTable from "../components/ProblemsTable";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
@@ -84,7 +84,10 @@ const ProblemSetPage = (props: Props) => {
       </div>
 
       <div className='relative overflow-x-auto mx-auto mt-4 px-6 pb-10'>
-          <ProblemsTable />
+          {/* ProblemsTable reads ?q= with useSearchParams, which needs a Suspense boundary */}
+          <Suspense>
+            <ProblemsTable />
+          </Suspense>
       </div>
     </div>
   );

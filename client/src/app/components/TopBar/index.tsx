@@ -8,10 +8,50 @@ import {
 import Link from "next/link";
 import Timer from "../Timer";
 import UserMenu from "../Navbar/UserMenu";
+import type {QuestionLink} from "@/types/question";
 
-type Props = {};
+type Props = {
+  prev?: QuestionLink | null;
+  next?: QuestionLink | null;
+};
 
-const Topbar = (props: Props) => {
+const arrowClass = "flex items-center justify-center rounded h-8 w-8";
+const arrowIconClass = "h-6 w-6 text-[#888888] rounded";
+
+// Link to a neighbouring problem, or a greyed-out arrow at either end of the list.
+const ProblemArrow = ({
+  target,
+  direction,
+}: {
+  target: QuestionLink | null | undefined;
+  direction: "prev" | "next";
+}) => {
+  const Icon = direction === "prev" ? ChevronLeft : ChevronRight;
+  const label = direction === "prev" ? "Oldingi masala" : "Keyingi masala";
+
+  if (!target) {
+    return (
+      <span
+        className={`${arrowClass} opacity-30 cursor-not-allowed`}
+        aria-disabled='true'
+        title={label}>
+        <Icon className={arrowIconClass} />
+      </span>
+    );
+  }
+
+  return (
+    <Link
+      href={`/problem/${target.slug}`}
+      className={`${arrowClass} cursor-pointer`}
+      aria-label={`${label}: ${target.order}. ${target.title}`}
+      title={`${label}: ${target.order}. ${target.title}`}>
+      <Icon className={`${arrowIconClass} hover:bg-[#888888]/[0.4]`} />
+    </Link>
+  );
+};
+
+const Topbar = ({prev, next}: Props) => {
   return (
     <div className='flex items-center justify-between w-full text-white pr-6'>
       <div className='flex items-center justify-between w-full text-white py-3 px-3 max-w-3xl'>
@@ -31,12 +71,14 @@ const Topbar = (props: Props) => {
               </div>
               <p>Problems List</p>
             </Link>
-            <div className='flex items-center justify-center rounded h-8 w-8 cursor-pointer'>
-              <ChevronLeft className='h-6 w-6 text-[#888888] rounded hover:bg-[#888888]/[0.4]' />
-            </div>
-            <div className='flex items-center justify-center rounded h-8 w-8 cursor-pointer'>
-              <ChevronRight className='h-6 w-6 text-[#888888] rounded hover:bg-[#888888]/[0.4]' />
-            </div>
+            <ProblemArrow
+              target={prev}
+              direction='prev'
+            />
+            <ProblemArrow
+              target={next}
+              direction='next'
+            />
           </div>
         </div>
         <Timer />

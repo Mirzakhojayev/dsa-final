@@ -39,4 +39,13 @@ export type Question = QuestionSummary & {
   testCases: TestCase[];
   // Empty string or missing = no starter code for that language.
   starterCode?: Partial<Record<Language, string>>;
+  // Neighbours by order, for the Prev/Next buttons (null at either end).
+  prev: QuestionLink | null;
+  next: QuestionLink | null;
+};
+
+export type QuestionLink = {
+  slug: string;
+  title: string;
+  order: number;
 };

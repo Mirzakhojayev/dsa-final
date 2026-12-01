@@ -32,7 +32,10 @@ const ProblemPage = async ({params}: Props) => {
 
   return (
     <div>
-      <Topbar />
+      <Topbar
+        prev={question.prev}
+        next={question.next}
+      />
       <Workspace question={question} />
     </div>
   );

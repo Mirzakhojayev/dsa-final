@@ -2,8 +2,10 @@
 
 import {useCallback, useEffect, useState} from "react";
 import Link from "next/link";
-import {CheckCircle} from "lucide-react";
+import {useSearchParams} from "next/navigation";
+import {CheckCircle, X} from "lucide-react";
 import {getQuestions} from "@/lib/api";
+import {matchesQuery} from "@/lib/search";
 import {useAuthStore} from "@/store/useAuthStore";
 import type {Difficulty, QuestionListItem} from "@/types/question";
 
@@ -22,6 +24,10 @@ const ProblemsTable = () => {
   const [error, setError] = useState<string | null>(null);
   const user = useAuthStore((s) => s.user);
   const solved = new Set(user?.solvedQuestions ?? []);
+
+  // ?q=... comes from the Navbar search.
+  const query = useSearchParams().get("q")?.trim() ?? "";
+  const visible = problems.filter((p) => matchesQuery(p, query));
 
   const load = useCallback((signal?: AbortSignal) => {
     setLoading(true);
@@ -44,6 +50,21 @@ const ProblemsTable = () => {
   }, [load]);
 
   return (
+    <>
+    {query && (
+      <div className='mx-auto w-full max-w-[80%] flex items-center gap-3 text-sm text-[#ADADAD]'>
+        <span>
+          &quot;<span className='text-white'>{query}</span>&quot; bo&apos;yicha
+          {!loading && !error && ` ${visible.length} ta masala`}
+        </span>
+        <Link
+          href='/problemset'
+          className='flex items-center gap-1 rounded px-2 py-0.5 bg-[#151515] hover:text-white'>
+          <X size={14} />
+          Tozalash
+        </Link>
+      </div>
+    )}
     <table
       className='text-sm text-left text-gray-400 mx-auto w-full max-w-[80%] rounded-lg mb-4'
       style={{borderCollapse: "separate", borderSpacing: "0px 6px"}}>
@@ -111,9 +132,19 @@ const ProblemsTable = () => {
           </tr>
         )}
 
+        {!loading && !error && problems.length > 0 && visible.length === 0 && (
+          <tr>
+            <td
+              colSpan={COLUMN_COUNT}
+              className='bg-[#151515] rounded-lg px-4 py-6 text-center text-[#ADADAD]'>
+              Hech narsa topilmadi.
+            </td>
+          </tr>
+        )}
+
         {!loading &&
           !error &&
-          problems.map((doc) => (
+          visible.map((doc) => (
             <tr
               key={doc.slug}
               className='align-middle hover:opacity-70 cursor-pointer'>
@@ -148,6 +179,7 @@ const ProblemsTable = () => {
           ))}
       </tbody>
     </table>
+    </>
   );
 };
 
