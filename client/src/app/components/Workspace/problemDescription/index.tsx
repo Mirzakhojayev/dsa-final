@@ -9,7 +9,7 @@ import {
 import React, {useState} from "react";
 import {useAuthStore} from "@/store/useAuthStore";
 import type {Difficulty, Question} from "@/types/question";
-import RichText from "./richText";
+import RichText from "@/app/components/RichText";
 import SolutionTab from "./solutionTab";
 
 const difficultyColor: Record<Difficulty, string> = {
