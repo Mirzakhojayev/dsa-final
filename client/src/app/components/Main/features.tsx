@@ -1,14 +1,17 @@
 import React from "react";
+import Link from "next/link";
 
 type Feature = {
   chip: string;
   title: string;
   paragraph: string;
+  href: string; // where "Batafsil →" leads
 };
 
 const items: Feature[] = [
   {
     chip: "Vizual + Amaliy",
+    href: "/read",
     title: "Vizual va amaliy o'rganish",
     paragraph: `Ma’lumot turlari va algoritmlar mavzularini bosqichma-bosqich, sodda tilda tushuntirib boramiz. Har bir tushuncha faqat 
       nazariy emas, balki vizuallar va jonli misollar orqali ko‘rsatiladi. Avvalo, array, stack, queue va linked list 
@@ -19,6 +22,7 @@ const items: Feature[] = [
   },
   {
     chip: "Yo'l xaritasi",
+    href: "/roadmap",
     title: "Bosqichma-bosqich yo'l",
     paragraph: `Har bir mavzudan keyin qisqa mashqlar beriladi, bu orqali o‘quvchi o‘rganilgan bilimni darhol sinab ko‘rish imkoniga ega bo‘ladi. 
       Mashqlarning izohli yechimlari ham taqdim qilinadi, shunda o‘quvchi nafaqat to‘g‘ri javobni, balki unga qanday yo‘l bilan yetib 
@@ -26,6 +30,7 @@ const items: Feature[] = [
   },
   {
     chip: "Mashqlar + Baholash",
+    href: "/problemset",
     title: "Test, muhokama va natija",
     paragraph: `Har kim o‘z fikrini erkin ayta oladi, o‘rganganlarini boshqalar bilan baham ko‘radi va kerak bo‘lsa yordam so‘raydi. Muhokama jarayonida 
     turli yondashuvlarni ko‘rib chiqish, xatolarni birgalikda tuzatish va yangi strategiyalarni topish o‘quv jarayonini yanada samarali qiladi. Bunday muhitda 
@@ -59,9 +64,11 @@ export default function Features() {
                 <p>{f.paragraph}</p>
               </div>
               <div className='mt-8'>
-                <button className='h-11 rounded-lg text-white hover:opacity-70 transition-opacity cursor-pointer'>
+                <Link
+                  href={f.href}
+                  className='inline-flex items-center h-11 rounded-lg text-white hover:opacity-70 transition-opacity'>
                   Batafsil →
-                </button>
+                </Link>
               </div>
             </div>
           );

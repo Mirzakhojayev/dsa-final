@@ -8,6 +8,7 @@ import Learn from "./learn";
 import Courses from "./courses";
 import RecentProblems from "./recentProblems";
 import Image from "next/image";
+import Link from "next/link";
 
 export default function Main() {
   return (
@@ -28,14 +29,16 @@ export default function Main() {
           </p>
 
           <div className='flex gap-4 mt-6'>
-            <button className='px-4 py-2 text-black bg-gray-100 rounded-lg cursor-pointer h-10 w-32 hover:opacity-70'>
+            <Link
+              href='/problemset'
+              className='flex items-center justify-center px-4 py-2 text-black bg-gray-100 rounded-lg h-10 w-32 hover:opacity-70'>
               Masalalar
-            </button>
-            <button
-              className='px-4 py-2 text-white bg-black border rounded-lg cursor-pointer h-10 w-32 hover:opacity-70'
-              onClick={() => (window.location.href = "/problemset")}>
-              O'rganish
-            </button>
+            </Link>
+            <Link
+              href='/roadmap'
+              className='flex items-center justify-center px-4 py-2 text-white bg-black border rounded-lg h-10 w-32 hover:opacity-70'>
+              O&apos;rganish
+            </Link>
           </div>
 
           <div className='flex items-center justify-center mt-8 gap-5'>
