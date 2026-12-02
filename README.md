@@ -28,12 +28,12 @@ dsa-final/
         ├── config/          # Judge0 language ids
         ├── controllers/     # Route handlers
         ├── middleware/      # Auth (protect), 404 + error handler
-        ├── model/           # Mongoose models (Question, User, Submission)
+        ├── model/           # Mongoose models (Question, User, Submission, Article)
         ├── routes/          # Express routers
         ├── scripts/         # One-off CLI scripts (make-admin)
-        ├── seed/            # Seed data (problems, starter code, editorials) and script
+        ├── seed/            # Seed data (problems, starter code, editorials, articles) and script
         ├── services/        # Judge0 client, test-case evaluation
-        └── utils/           # JWT helpers
+        └── utils/           # JWT and excerpt helpers
 ```
 
 ## Getting started
@@ -50,7 +50,7 @@ cd server
 npm install
 cp .env.example .env     # Windows: copy .env.example .env
 # edit .env: set MONGO_URL, JWT_SECRET and JUDGE0_API_KEY
-npm run seed             # loads the 10 starter problems
+npm run seed             # loads the 10 starter problems and the articles
 npm run dev              # http://localhost:4002
 ```
 
@@ -92,7 +92,7 @@ Judge0 language ids are set in [`server/src/config/languages.js`](server/src/con
 | -------- | --------------- | ------------ |
 | server   | `npm run dev`   | Start the API with auto-reload (nodemon) |
 | server   | `npm start`     | Start the API |
-| server   | `npm run seed`  | Insert/update the problems in `src/seed/questions.js` (safe to re-run) |
+| server   | `npm run seed`  | Insert/update the problems and articles from `src/seed/` (safe to re-run) |
 | server   | `npm run make-admin -- <email>` | Give an existing user the admin role |
 | client   | `npm run dev`   | Start the Next.js dev server |
 | client   | `npm run build` | Production build |
@@ -111,6 +111,18 @@ Base URL: `http://localhost:4002`
 | DELETE | `/api/questions/:slug` | Delete a problem (admin only) |
 
 Admin-only routes require `Authorization: Bearer <token>` from an admin account.
+
+### Articles
+
+| Method | Endpoint              | Description |
+| ------ | --------------------- | ----------- |
+| GET    | `/api/articles`       | List articles (`slug`, `title`, `category`, `order`, `excerpt`), sorted by `order` |
+| GET    | `/api/articles/:slug` | One article with its `content`, plus `related`: other articles in the same category |
+| POST   | `/api/articles`       | Create an article (admin only) |
+| PUT    | `/api/articles/:slug` | Update an article (admin only) |
+| DELETE | `/api/articles/:slug` | Delete an article (admin only) |
+
+Article `content` uses the same text format as problem descriptions. To add an article, append it to [`server/src/seed/articles.js`](server/src/seed/articles.js) and run `npm run seed`.
 
 ### Auth
 

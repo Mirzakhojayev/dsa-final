@@ -1,4 +1,5 @@
 import type { Question, QuestionListItem } from "@/types/question";
+import type { Article, ArticleListItem } from "@/types/article";
 import type { AuthResponse, User } from "@/types/user";
 import type { RunResult, SubmitResult } from "@/types/run";
 import type { Language } from "@/store/useLanguageStore";
@@ -67,6 +68,14 @@ export const getQuestions = (
 
 export const getQuestion = (slug: string, init?: RequestOptions) =>
   request<Question>(`/api/questions/${encodeURIComponent(slug)}`, init);
+
+// ---------- Articles ----------
+
+export const getArticles = (init?: RequestOptions) =>
+  request<ArticleListItem[]>("/api/articles", init);
+
+export const getArticle = (slug: string, init?: RequestOptions) =>
+  request<Article>(`/api/articles/${encodeURIComponent(slug)}`, init);
 
 // ---------- Auth ----------
 

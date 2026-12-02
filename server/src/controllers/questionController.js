@@ -1,16 +1,8 @@
 const Question = require("../model/questionModel/questionModel");
+const { toExcerpt } = require("../utils/excerpt");
 
 const LIST_FIELDS = "slug order title difficulty category description createdAt";
-const EXCERPT_LENGTH = 200;
 const MAX_LIMIT = 100;
-
-// First paragraph of the description as plain text, cut to EXCERPT_LENGTH.
-const toExcerpt = (description) => {
-  const text = description.split(/\n\s*\n/)[0].replace(/`/g, "").trim();
-  return text.length > EXCERPT_LENGTH
-    ? `${text.slice(0, EXCERPT_LENGTH).trimEnd()}...`
-    : text;
-};
 
 // GET /api/questions
 // Query params (optional):
