@@ -197,6 +197,7 @@ Both routes require `Authorization: Bearer <token>` and only ever return the log
 | Method | Endpoint               | Description |
 | ------ | ---------------------- | ----------- |
 | GET    | `/api/submissions/me`  | Your submissions, newest first, **without** code. Optional query: `question=<slug>` (one problem only), `limit=N` (default 20, max 50), `before=<nextCursor>` (next page) |
+| GET    | `/api/submissions/me/stats` | Your stats (see below) |
 | GET    | `/api/submissions/:id` | One of your submissions **with** its `code`. Someone else's submission gives `404` |
 
 `/api/submissions/me` response:
@@ -208,6 +209,17 @@ Both routes require `Authorization: Bearer <token>` and only ever return the log
     question: { _id, slug, title, difficulty, order }  // null if the problem was deleted
   }],
   nextCursor: "..."  // pass as `before` to load more; null on the last page
+}
+```
+
+`/api/submissions/me/stats` response:
+
+```js
+{
+  solved: { all: 4, Easy: 2, Medium: 2, Hard: 0 },    // problems you have solved
+  total:  { all: 10, Easy: 4, Medium: 5, Hard: 1 },   // problems on the site
+  submissions: { count: 23, accepted: 9, acceptanceRate: 39.1 },  // percent; null before the first submit
+  solvedQuestions: [{ _id, slug, title, difficulty, order }]      // sorted by order
 }
 ```
 
