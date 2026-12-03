@@ -24,9 +24,9 @@ const difficultyColor: Record<Difficulty, string> = {
 type Tab = "description" | "editorial" | "solution" | "submissions";
 
 const TABS: {id: Tab; label: string; icon: LucideIcon}[] = [
-  {id: "description", label: "Description", icon: NotebookText},
-  {id: "editorial", label: "Editorial", icon: BookOpenText},
-  {id: "solution", label: "Solution", icon: Lightbulb},
+  {id: "description", label: "Tavsif", icon: NotebookText},
+  {id: "editorial", label: "Tahlil", icon: BookOpenText},
+  {id: "solution", label: "Yechim", icon: Lightbulb},
   {id: "submissions", label: "Yuborishlar", icon: History},
 ];
 
