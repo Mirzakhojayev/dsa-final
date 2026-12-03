@@ -2,7 +2,7 @@
 
 import {useEffect, useState} from "react";
 import Link from "next/link";
-import {Check, Copy, ExternalLink, Loader2} from "lucide-react";
+import {Check, Copy, ExternalLink, FileInput, Loader2} from "lucide-react";
 import {LANGUAGE_LABEL, formatDateTime} from "@/lib/format";
 import type {Submission} from "@/types/submission";
 
@@ -11,15 +11,28 @@ export type SubmissionDetail =
   | {status: "error"; message: string}
   | {status: "ready"; submission: Submission};
 
-// The code of one submission, shown under its row in SubmissionsTable.
-const SubmissionCode = ({detail}: {detail: SubmissionDetail}) => {
-  const [copied, setCopied] = useState(false);
+type Props = {
+  detail: SubmissionDetail;
+  // Show a "Masalani ochish" link (not needed on the problem's own page).
+  showProblemLink?: boolean;
+  // Loads the code into the editor; returns false if the user cancelled.
+  onUseCode?: (submission: Submission) => boolean;
+};
 
+// The code of one submission, shown under its row in SubmissionsTable.
+const SubmissionCode = ({detail, showProblemLink = true, onUseCode}: Props) => {
+  const [copied, setCopied] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  // "Nusxalandi" / "Yuklandi" go back to normal after 2 seconds.
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
+    if (!copied && !loaded) return;
+    const timer = setTimeout(() => {
+      setCopied(false);
+      setLoaded(false);
+    }, 2000);
     return () => clearTimeout(timer);
-  }, [copied]);
+  }, [copied, loaded]);
 
   if (detail.status === "loading") {
     return (
@@ -57,7 +70,15 @@ const SubmissionCode = ({detail}: {detail: SubmissionDetail}) => {
           {submission.passed} / {submission.total} test o&apos;tdi
         </span>
         <div className='ml-auto flex items-center gap-2'>
-          {submission.question && (
+          {onUseCode && (
+            <button
+              onClick={() => setLoaded(onUseCode(submission))}
+              className='flex items-center gap-1 rounded px-2 py-1 bg-[#2a2a2a] text-[#d0d0d0] cursor-pointer hover:bg-[#3a3a3a]'>
+              {loaded ? <Check size={13} /> : <FileInput size={13} />}
+              {loaded ? "Yuklandi" : "Tahrirlagichga yuklash"}
+            </button>
+          )}
+          {showProblemLink && submission.question && (
             <Link
               href={`/problem/${submission.question.slug}`}
               className='flex items-center gap-1 rounded px-2 py-1 bg-[#2a2a2a] text-[#d0d0d0] hover:bg-[#3a3a3a]'>

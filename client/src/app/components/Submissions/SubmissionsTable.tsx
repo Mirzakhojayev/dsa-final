@@ -14,7 +14,7 @@ import {
   timeAgo,
   verdictColor,
 } from "@/lib/format";
-import type {SubmissionListItem} from "@/types/submission";
+import type {Submission, SubmissionListItem} from "@/types/submission";
 
 const PAGE_SIZE = 20;
 const SKELETON_ROWS = 4;
@@ -23,11 +23,13 @@ type Props = {
   token: string;
   // Only this problem's submissions (the Problem column is then hidden).
   question?: string;
+  // Adds a "Tahrirlagichga yuklash" button to the code view (problem page).
+  onUseCode?: (submission: Submission) => boolean;
 };
 
 // The logged-in user's submissions, newest first. "Ko'proq" loads the next page;
 // clicking a row shows its code underneath.
-const SubmissionsTable = ({token, question}: Props) => {
+const SubmissionsTable = ({token, question, onUseCode}: Props) => {
   const [items, setItems] = useState<SubmissionListItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -211,7 +213,11 @@ const SubmissionsTable = ({token, question}: Props) => {
                       <td
                         colSpan={columnCount}
                         className='bg-[#111111] rounded-lg'>
-                        <SubmissionCode detail={detail} />
+                        <SubmissionCode
+                          detail={detail}
+                          showProblemLink={!question}
+                          onUseCode={onUseCode}
+                        />
                       </td>
                     </tr>
                   )}
