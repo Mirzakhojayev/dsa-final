@@ -3,6 +3,7 @@ import type { Article, ArticleListItem } from "@/types/article";
 import type { AuthResponse, User } from "@/types/user";
 import type { RunResult, SubmitResult } from "@/types/run";
 import type { Usage } from "@/types/usage";
+import type { Submission, SubmissionPage, UserStats } from "@/types/submission";
 import type { Language } from "@/store/useLanguageStore";
 
 export const API_URL =
@@ -139,3 +140,30 @@ export const submitCode = (input: RunInput, token: string) =>
 // How many Runs and Submits the user has left this minute and today. Requires login.
 export const getUsage = (token: string, init?: RequestOptions) =>
   request<Usage>("/api/usage", { ...init, token });
+
+// ---------- Submissions (own only, require login) ----------
+
+export type GetSubmissionsOptions = {
+  question?: string; // problem slug: only that problem's submissions
+  limit?: number;
+  before?: string | null; // nextCursor of the previous page
+};
+
+export const getMySubmissions = (
+  { question, limit, before }: GetSubmissionsOptions,
+  token: string,
+  init?: RequestOptions
+) => {
+  const params = new URLSearchParams();
+  if (question) params.set("question", question);
+  if (limit) params.set("limit", String(limit));
+  if (before) params.set("before", before);
+  const query = params.toString() ? `?${params}` : "";
+  return request<SubmissionPage>(`/api/submissions/me${query}`, { ...init, token });
+};
+
+export const getSubmission = (id: string, token: string, init?: RequestOptions) =>
+  request<Submission>(`/api/submissions/${encodeURIComponent(id)}`, { ...init, token });
+
+export const getMyStats = (token: string, init?: RequestOptions) =>
+  request<UserStats>("/api/submissions/me/stats", { ...init, token });

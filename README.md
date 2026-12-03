@@ -190,6 +190,39 @@ Over a limit, `/api/run` and `/api/submit` answer `429` with a `Retry-After` hea
 { message: "...", limit: { action: "run", window: "day", limit: 50, resetAt: "..." }, retryAfter: 3600 }
 ```
 
+### Submissions
+
+Both routes require `Authorization: Bearer <token>` and only ever return the logged-in user's own submissions.
+
+| Method | Endpoint               | Description |
+| ------ | ---------------------- | ----------- |
+| GET    | `/api/submissions/me`  | Your submissions, newest first, **without** code. Optional query: `question=<slug>` (one problem only), `limit=N` (default 20, max 50), `before=<nextCursor>` (next page) |
+| GET    | `/api/submissions/me/stats` | Your stats (see below) |
+| GET    | `/api/submissions/:id` | One of your submissions **with** its `code`. Someone else's submission gives `404` |
+
+`/api/submissions/me` response:
+
+```js
+{
+  submissions: [{
+    _id, language, status, passed, total, time, memory, createdAt,
+    question: { _id, slug, title, difficulty, order }  // null if the problem was deleted
+  }],
+  nextCursor: "..."  // pass as `before` to load more; null on the last page
+}
+```
+
+`/api/submissions/me/stats` response:
+
+```js
+{
+  solved: { all: 4, Easy: 2, Medium: 2, Hard: 0 },    // problems you have solved
+  total:  { all: 10, Easy: 4, Medium: 5, Hard: 1 },   // problems on the site
+  submissions: { count: 23, accepted: 9, acceptanceRate: 39.1 },  // percent; null before the first submit
+  solvedQuestions: [{ _id, slug, title, difficulty, order }]      // sorted by order
+}
+```
+
 ### Errors
 
 Errors are returned as JSON: `{ "message": "..." }` with status `400` (validation), `401` (not logged in / bad credentials), `403` (not an admin), `404` (not found), `409` (duplicate email, `slug` or `order`), `429` (Run/Submit limit reached, see [Limits](#limits), or Judge0 quota used up), `500`, or `502`/`503`/`504` (code runner unavailable, not configured, or timed out).

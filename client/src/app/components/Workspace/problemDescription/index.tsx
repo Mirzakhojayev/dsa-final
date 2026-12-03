@@ -2,6 +2,7 @@
 import {
   BookOpenText,
   CheckCircle,
+  History,
   Lightbulb,
   NotebookText,
   type LucideIcon,
@@ -11,6 +12,8 @@ import {useAuthStore} from "@/store/useAuthStore";
 import type {Difficulty, Question} from "@/types/question";
 import RichText from "@/app/components/RichText";
 import SolutionTab from "./solutionTab";
+import SubmissionsTab from "./submissionsTab";
+import type {Submission} from "@/types/submission";
 
 const difficultyColor: Record<Difficulty, string> = {
   Easy: "text-green-500",
@@ -18,19 +21,24 @@ const difficultyColor: Record<Difficulty, string> = {
   Hard: "text-red-500",
 };
 
-type Tab = "description" | "editorial" | "solution";
+type Tab = "description" | "editorial" | "solution" | "submissions";
 
 const TABS: {id: Tab; label: string; icon: LucideIcon}[] = [
-  {id: "description", label: "Description", icon: NotebookText},
-  {id: "editorial", label: "Editorial", icon: BookOpenText},
-  {id: "solution", label: "Solution", icon: Lightbulb},
+  {id: "description", label: "Tavsif", icon: NotebookText},
+  {id: "editorial", label: "Tahlil", icon: BookOpenText},
+  {id: "solution", label: "Yechim", icon: Lightbulb},
+  {id: "submissions", label: "Yuborishlar", icon: History},
 ];
 
 type Props = {
   question: Question;
+  // Bumped after each Submit so the submissions tab reloads.
+  submissionsVersion: number;
+  // Puts a submission's code into the editor; false if the user cancelled.
+  onLoadSubmission: (submission: Submission) => boolean;
 };
 
-const ProblemDescription = ({question}: Props) => {
+const ProblemDescription = ({question, submissionsVersion, onLoadSubmission}: Props) => {
   const [tab, setTab] = useState<Tab>("description");
   const solved = useAuthStore(
     (s) => s.user?.solvedQuestions.includes(question._id) ?? false
@@ -106,6 +114,16 @@ const ProblemDescription = ({question}: Props) => {
               <SolutionTab
                 solution={question.solution}
                 solved={solved}
+              />
+            </div>
+          )}
+
+          {tab === "submissions" && (
+            <div className='mt-4 pb-6'>
+              <SubmissionsTab
+                slug={question.slug}
+                version={submissionsVersion}
+                onLoadSubmission={onLoadSubmission}
               />
             </div>
           )}

@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {ChevronDown, LogOut} from "lucide-react";
+import {ChevronDown, LogOut, User} from "lucide-react";
 import {useAuthStore} from "@/store/useAuthStore";
 
 // Right side of the Navbar: "Kirish" for guests, name + dropdown for logged-in users.
@@ -82,6 +82,16 @@ const UserMenu = () => {
               </span>
             )}
           </div>
+          <Link
+            role='menuitem'
+            href='/profile'
+            onClick={() => setOpen(false)}
+            className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/5 ${
+              pathname === "/profile" ? "text-white bg-white/5" : "text-[#d0d0d0]"
+            }`}>
+            <User size={16} />
+            Profil
+          </Link>
           <button
             role='menuitem'
             onClick={() => {

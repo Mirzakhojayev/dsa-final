@@ -1,6 +1,6 @@
 "use client";
 import {ChevronDown, CloudUpload, Code2, Loader2, Play, RotateCcw} from "lucide-react";
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useImperativeHandle, useRef, useState, type Ref} from "react";
 import dynamic from "next/dynamic";
 import type {OnMount} from "@monaco-editor/react";
 import LanguageModal from "./languageModal";
@@ -10,6 +10,7 @@ import {ApiError, getUsage, runCode, submitCode} from "@/lib/api";
 import {useAuthStore} from "@/store/useAuthStore";
 import type {Question} from "@/types/question";
 import {isRateLimitError, type RateLimitError, type Usage} from "@/types/usage";
+import {LANGUAGE_LABEL} from "@/lib/format";
 
 const Editor = dynamic(() => import("@monaco-editor/react"), {ssr: false});
 
@@ -78,12 +79,21 @@ const limitMessage = ({limit, retryAfter}: RateLimitError) => {
   )} dan keyin yana urinib ko'ring.`;
 };
 
-type Props = {
-  question: Question;
+// Lets the problem page put code into the editor (e.g. an old submission).
+export type PlaygroundHandle = {
+  // Switches to `lang` and replaces its code. Returns false if the user cancelled.
+  loadCode: (lang: Language, value: string) => boolean;
 };
 
-const Playground = ({question}: Props) => {
-  const {language} = useLanguageStore();
+type Props = {
+  question: Question;
+  ref?: Ref<PlaygroundHandle>;
+  // Called after every finished Submit (to refresh the submissions list).
+  onSubmitted?: () => void;
+};
+
+const Playground = ({question, ref, onSubmitted}: Props) => {
+  const {language, setLanguage} = useLanguageStore();
   const [isLanguageModalOpen, setIsLanguageModalOpen] = useState(false);
   const [code, setCode] = useState(() => loadCode(question));
 
@@ -91,6 +101,24 @@ const Playground = ({question}: Props) => {
     setCode((prev) => ({...prev, [language]: value}));
     window.localStorage.setItem(storageKey(question.slug, language), value);
   };
+
+  useImperativeHandle(ref, () => ({
+    loadCode: (lang, value) => {
+      const current = code[lang];
+      // Only ask when the user's own work would be lost.
+      const wouldLoseWork = current !== value && current !== starterFor(question, lang);
+      if (
+        wouldLoseWork &&
+        !window.confirm(`${LANGUAGE_LABEL[lang]} tahrirlagichidagi joriy kod almashtiriladi. Davom etasizmi?`)
+      ) {
+        return false;
+      }
+      setLanguage(lang);
+      setCode((prev) => ({...prev, [lang]: value}));
+      window.localStorage.setItem(storageKey(question.slug, lang), value);
+      return true;
+    },
+  }));
 
   const resetCode = () => {
     if (!window.confirm("Kodni boshlang'ich holatiga qaytarasizmi?")) return;
@@ -136,6 +164,7 @@ const Playground = ({question}: Props) => {
       } else {
         const data = await submitCode(input, token);
         setOutcome({kind, data});
+        onSubmitted?.();
         // Mirror the server: an accepted submission marks the problem as solved.
         if (data.solved && user && !user.solvedQuestions.includes(data.questionId)) {
           setUser({...user, solvedQuestions: [...user.solvedQuestions, data.questionId]});
