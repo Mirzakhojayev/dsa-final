@@ -4,11 +4,12 @@ import React, {useEffect, useRef, useState} from "react";
 import dynamic from "next/dynamic";
 import type {OnMount} from "@monaco-editor/react";
 import LanguageModal from "./languageModal";
-import ResultPanel, {type Outcome} from "./resultPanel";
+import ResultPanel, {type ExecError, type Outcome} from "./resultPanel";
 import {useLanguageStore, type Language} from "@/store/useLanguageStore";
-import {ApiError, runCode, submitCode} from "@/lib/api";
+import {ApiError, getUsage, runCode, submitCode} from "@/lib/api";
 import {useAuthStore} from "@/store/useAuthStore";
 import type {Question} from "@/types/question";
+import {isRateLimitError, type RateLimitError, type Usage} from "@/types/usage";
 
 const Editor = dynamic(() => import("@monaco-editor/react"), {ssr: false});
 
@@ -63,6 +64,20 @@ const loadCode = (question: Question): Record<Language, string> => {
   return code;
 };
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
+// Friendly text for a 429 from /api/run or /api/submit.
+const limitMessage = ({limit, retryAfter}: RateLimitError) => {
+  if (limit.window === "minute") {
+    return `Juda tez! ${retryAfter} soniyadan keyin qayta urinib ko'ring.`;
+  }
+  const what = limit.action === "run" ? "ishga tushirish" : "yuborish";
+  const reset = new Date(limit.resetAt);
+  return `Bugungi limit tugadi (kuniga ${limit.limit} ta ${what}). Soat ${pad(reset.getHours())}:${pad(
+    reset.getMinutes()
+  )} dan keyin yana urinib ko'ring.`;
+};
+
 type Props = {
   question: Question;
 };
@@ -86,10 +101,22 @@ const Playground = ({question}: Props) => {
   // ---------- Run / Submit ----------
   const [pending, setPending] = useState<"run" | "submit" | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [execError, setExecError] = useState<string | null>(null);
+  const [execError, setExecError] = useState<ExecError | null>(null);
   const [execCount, setExecCount] = useState(0); // remounts ResultPanel to reset its tab
   const [needsLogin, setNeedsLogin] = useState(false);
   const {token, user, setUser, logout} = useAuthStore();
+
+  // Runs/Submits left today. Reloaded on login and after every Run or Submit.
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const [usageVersion, setUsageVersion] = useState(0);
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    getUsage(token, {signal: controller.signal})
+      .then(setUsage)
+      .catch(() => {}); // only informational; Run/Submit still report real errors
+    return () => controller.abort();
+  }, [token, usageVersion]);
 
   const execute = async (kind: "run" | "submit") => {
     if (pending) return;
@@ -120,11 +147,14 @@ const Playground = ({question}: Props) => {
       if (err instanceof ApiError && err.status === 401) {
         logout(); // token expired or invalid
         setNeedsLogin(true);
+      } else if (err instanceof ApiError && err.status === 429 && isRateLimitError(err.data)) {
+        setExecError({tone: "limit", message: limitMessage(err.data)});
       } else {
-        setExecError(err instanceof Error ? err.message : "Xatolik yuz berdi");
+        setExecError({tone: "error", message: err instanceof Error ? err.message : "Xatolik yuz berdi"});
       }
     } finally {
       setPending(null);
+      setUsageVersion((v) => v + 1);
     }
   };
 
@@ -226,6 +256,7 @@ const Playground = ({question}: Props) => {
             pending={pending}
             outcome={outcome}
             error={execError}
+            usage={token ? usage : null}
             loginHref={needsLogin ? `/login?next=${encodeURIComponent(`/problem/${question.slug}`)}` : null}
           />
         </div>

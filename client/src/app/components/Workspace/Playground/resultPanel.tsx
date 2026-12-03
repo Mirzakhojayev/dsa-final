@@ -1,12 +1,16 @@
 "use client";
-import {CheckCircle2, Loader2, Lock, Terminal, XCircle} from "lucide-react";
+import {CheckCircle2, Clock, Loader2, Lock, Terminal, XCircle} from "lucide-react";
 import Link from "next/link";
 import React, {useState} from "react";
 import type {RunResult, SubmitResult, Verdict} from "@/types/run";
+import type {Usage} from "@/types/usage";
 
 export type Outcome =
   | {kind: "run"; data: RunResult}
   | {kind: "submit"; data: SubmitResult};
+
+// "limit" = the user hit their Run/Submit limit (429): shown as a notice, not an error.
+export type ExecError = {tone: "error" | "limit"; message: string};
 
 const verdictColor = (verdict: Verdict) =>
   verdict === "Accepted" ? "text-green-500" : "text-red-500";
@@ -75,12 +79,14 @@ const Block = ({
 type Props = {
   pending: "run" | "submit" | null;
   outcome: Outcome | null;
-  error: string | null;
+  error: ExecError | null;
+  // Runs/Submits left today; null when logged out or not loaded yet.
+  usage: Usage | null;
   // Set when the user must log in before running code.
   loginHref: string | null;
 };
 
-const ResultPanel = ({pending, outcome, error, loginHref}: Props) => {
+const ResultPanel = ({pending, outcome, error, usage, loginHref}: Props) => {
   const tabs = outcome ? toTabs(outcome) : [];
   // Open the first failing case, so the user sees what went wrong right away.
   const [selected, setSelected] = useState(() =>
@@ -94,6 +100,14 @@ const ResultPanel = ({pending, outcome, error, loginHref}: Props) => {
       <div className='flex gap-1 items-center px-4 py-2 bg-[#333333] text-[#b4b4b4] text-sm'>
         <Terminal size={16} />
         <span>Natija</span>
+        {usage && !usage.exempt && (
+          <span
+            className='ml-auto text-xs text-[#888888]'
+            title='Kunlik limit Toshkent vaqti bilan soat 00:00 da yangilanadi'>
+            Bugun qoldi: {usage.run.day.remaining} ta ishga tushirish · {usage.submit.day.remaining} ta
+            yuborish
+          </span>
+        )}
       </div>
 
       <div className='flex-1 overflow-y-auto custom-scrollbar px-4 py-3 text-white'>
@@ -118,7 +132,17 @@ const ResultPanel = ({pending, outcome, error, loginHref}: Props) => {
           </div>
         )}
 
-        {!pending && error && <p className='text-red-400'>{error}</p>}
+        {!pending && error?.tone === "limit" && (
+          <p className='flex items-start gap-2 text-amber-400'>
+            <Clock
+              size={18}
+              className='mt-0.5 shrink-0'
+            />
+            {error.message}
+          </p>
+        )}
+
+        {!pending && error?.tone === "error" && <p className='text-red-400'>{error.message}</p>}
 
         {!pending && !error && !loginHref && !outcome && (
           <p className='text-[#888888] text-sm'>

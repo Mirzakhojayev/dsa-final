@@ -77,6 +77,10 @@ npm run dev                  # http://localhost:3000
 | `JUDGE0_URL` | `https://judge0-ce.p.rapidapi.com` | Judge0 base URL (RapidAPI or your own instance) |
 | `JUDGE0_API_KEY` | (none)              | RapidAPI key, [free plan here](https://rapidapi.com/judge0-official/api/judge0-ce). Leave empty for a self-hosted Judge0 |
 | `JUDGE0_API_HOST` | host of `JUDGE0_URL` | RapidAPI host header |
+| `RUN_LIMIT_PER_MINUTE` | `10` | Runs one user may make per minute |
+| `RUN_LIMIT_PER_DAY` | `50` | Runs one user may make per day |
+| `SUBMIT_LIMIT_PER_MINUTE` | `5` | Submits one user may make per minute |
+| `SUBMIT_LIMIT_PER_DAY` | `20` | Submits one user may make per day |
 
 Judge0 language ids are set in [`server/src/config/languages.js`](server/src/config/languages.js). If your Judge0 instance rejects one, check `GET <JUDGE0_URL>/languages` and update the id.
 
@@ -164,9 +168,31 @@ Both routes require `Authorization: Bearer <token>` (every run uses the Judge0 q
 
 Outputs are compared as JSON when both sides parse (so `[0, 1]` equals `[0,1]`), otherwise as text with trailing whitespace ignored. All test cases are sent to Judge0 in one batch request.
 
+#### Limits
+
+So one account can't use up the whole Judge0 quota, each user has a per-minute and a per-day limit for Runs and for Submits (see the `*_LIMIT_*` variables above). Days start at 00:00 Tashkent time (UTC+5). Admins are not limited. Requests that fail (bad input, Judge0 down) don't count. Counters are stored in MongoDB (`usages` collection) and delete themselves when they expire.
+
+| Method | Endpoint     | Description |
+| ------ | ------------ | ----------- |
+| GET    | `/api/usage` | What the logged-in user has left. Requires `Authorization: Bearer <token>` |
+
+```js
+{
+  exempt: false,  // true for admins
+  run:    { minute: { limit: 10, used: 2, remaining: 8, resetAt: "..." }, day: { limit: 50, ... } },
+  submit: { minute: { ... }, day: { ... } }
+}
+```
+
+Over a limit, `/api/run` and `/api/submit` answer `429` with a `Retry-After` header (seconds) and:
+
+```js
+{ message: "...", limit: { action: "run", window: "day", limit: 50, resetAt: "..." }, retryAfter: 3600 }
+```
+
 ### Errors
 
-Errors are returned as JSON: `{ "message": "..." }` with status `400` (validation), `401` (not logged in / bad credentials), `403` (not an admin), `404` (not found), `409` (duplicate email, `slug` or `order`), `429` (Judge0 quota used up), `500`, or `502`/`503`/`504` (code runner unavailable, not configured, or timed out).
+Errors are returned as JSON: `{ "message": "..." }` with status `400` (validation), `401` (not logged in / bad credentials), `403` (not an admin), `404` (not found), `409` (duplicate email, `slug` or `order`), `429` (Run/Submit limit reached, see [Limits](#limits), or Judge0 quota used up), `500`, or `502`/`503`/`504` (code runner unavailable, not configured, or timed out).
 
 ### Problem format
 

@@ -8,6 +8,7 @@ const authRoutes = require("./src/routes/authRoutes");
 const runRoutes = require("./src/routes/runRoutes");
 const submitRoutes = require("./src/routes/submitRoutes");
 const articleRoutes = require("./src/routes/articleRoutes");
+const usageRoutes = require("./src/routes/usageRoutes");
 const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 
 const app = express();
@@ -28,6 +29,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/run", runRoutes);
 app.use("/api/submit", submitRoutes);
 app.use("/api/articles", articleRoutes);
+app.use("/api/usage", usageRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
