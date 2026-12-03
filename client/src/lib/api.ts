@@ -2,13 +2,19 @@ import type { Question, QuestionListItem } from "@/types/question";
 import type { Article, ArticleListItem } from "@/types/article";
 import type { AuthResponse, User } from "@/types/user";
 import type { RunResult, SubmitResult } from "@/types/run";
+import type { Usage } from "@/types/usage";
 import type { Language } from "@/store/useLanguageStore";
 
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4002";
 
 export class ApiError extends Error {
-  constructor(message: string, public status: number) {
+  constructor(
+    message: string,
+    public status: number,
+    // The parsed error body, if any (e.g. limit details on a 429).
+    public data: unknown = null
+  ) {
     super(message);
     this.name = "ApiError";
   }
@@ -42,7 +48,7 @@ async function request<T>(
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new ApiError(body?.message ?? res.statusText, res.status);
+    throw new ApiError(body?.message ?? res.statusText, res.status, body);
   }
 
   return res.status === 204 ? (undefined as T) : res.json();
@@ -129,3 +135,7 @@ export const submitCode = (input: RunInput, token: string) =>
     body: JSON.stringify(input),
     token,
   });
+
+// How many Runs and Submits the user has left this minute and today. Requires login.
+export const getUsage = (token: string, init?: RequestOptions) =>
+  request<Usage>("/api/usage", { ...init, token });
