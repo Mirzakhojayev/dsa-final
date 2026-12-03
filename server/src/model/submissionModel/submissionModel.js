@@ -39,5 +39,7 @@ const submissionSchema = new mongoose.Schema(
 
 // "My submissions for this problem, newest first".
 submissionSchema.index({ user: 1, question: 1, createdAt: -1 });
+// "All my submissions, newest first" (profile page; paged by _id).
+submissionSchema.index({ user: 1, _id: -1 });
 
 module.exports = mongoose.model("Submission", submissionSchema);
